@@ -1,7 +1,7 @@
 import { noPreAnswerProvider, preAnswerConfidenceThreshold, preAnswerTemperature } from "../../config/aiConfig";
 import { translations } from "../../data/translations";
 import type { AiPreAnswer, AiPreAnswerCandidate, AiPreAnswerOutput, AnswerValue, Answers, Question } from "../../types";
-import { getGeminiApiUrl, parseGeminiJson, postGeminiPrompt } from "../ai/geminiClient";
+import { getGeminiApiUrl, parseGeminiJson, postGeminiPrompt, readProxyText } from "../ai/geminiClient";
 import { clamp, isRecord } from "../ai/valueUtils";
 
 const preAnswerPromptGuidance = [
@@ -62,9 +62,8 @@ async function preAnswerWithGemini(candidateQuestions: Question[], response: str
     throw new Error(`Gemini pre-answer request failed with ${result.status}`);
   }
 
-  const data = await result.json();
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (typeof text !== "string" || !text.trim()) {
+  const text = await readProxyText(result);
+  if (!text) {
     throw new Error("Gemini returned no pre-answer JSON text");
   }
 

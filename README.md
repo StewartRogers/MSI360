@@ -90,7 +90,8 @@ VITE_AZURE_TRANSLATOR_ENDPOINT=https://api.cognitive.microsofttranslator.com
 | Variable | Required | Description |
 |---|---|---|
 | `GEMINI_API_KEY` | Yes | Google Gemini API key (never exposed to browser) |
-| `GEMINI_MODEL` | Yes | Gemini model ID (e.g. `gemini-3.1-flash-lite`) |
+| `GROQ_API_KEY` | No | Groq API key; adds Groq as a failover provider when Gemini is busy (never exposed to browser) |
+| `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS`, `GEMINI_LAST_RESORT_MODELS`, `GROQ_MODEL` | No | Override the failover chain (defaults in `api/_providers.ts`: `gemini-3.5-flash-lite`, then `gemini-3.1-flash-lite`, then Groq `qwen/qwen3.8-27b`, then `gemini-3.6-flash` as a last resort) |
 | `ALLOWED_ORIGINS` | No | Comma-separated allowed origins for both proxies (e.g. `https://msi-360.vercel.app`). If unset, the proxies fall back to same-origin-only requests instead of accepting any origin. |
 | `RESEND_API_KEY` | Yes (for email) | Resend API key (never exposed to browser) |
 | `RESEND_FROM_EMAIL` | Yes (for email) | Sender address, e.g. `"Prototype <onboarding@resend.dev>"` for Resend's shared testing domain, or a `"Name <you@yourdomain.com>"` address on a verified domain in production. While using the shared testing domain, Resend only delivers to the email address on the Resend account itself. |
@@ -110,8 +111,10 @@ vercel.json                            # Vercel deployment configuration
 index.html                             # HTML entry point
 
 api/
+  _failover.ts                         # Provider-agnostic model failover loop (ported from Diamond Draft)
+  _providers.ts                        # Gemini/Groq model chain built from env vars
   _vercel-types.ts                     # Local VercelRequest/VercelResponse types (no @vercel/node dependency)
-  gemini.ts                            # Vercel serverless proxy for Gemini API
+  gemini.ts                            # Vercel serverless AI proxy (Gemini with model and Groq failover)
   send-report.ts                       # Vercel serverless proxy that emails the PDF report via Resend
 
 docs/
@@ -213,6 +216,7 @@ tests/
     assessment-flow.test.ts         # End-to-end assessment logic
   unit/
     ai.test.ts                      # AI response parsing
+    ai-failover.test.ts             # Proxy failover loop, model chain, budget clamping
     answer-selection.test.ts        # Answer commit logic
     loading-state.test.ts           # Loading state handling
     report-data.test.ts             # Report data generation
@@ -354,6 +358,15 @@ Returns:
 - **Rate limiting**: in-memory sliding window, 20 requests/60s per client IP; returns `429` with `Retry-After`. Best-effort only — state resets on cold start and isn't shared across instances/regions
 - **Prompt size cap**: rejects prompts over 20000 characters with `413` (pre-answer prompts, which embed every eligible follow-up question's label/option text as JSON, routinely run 10-15k characters for a normal task description)
 - **No `@vercel/node` dependency**: request/response types come from `api/_vercel-types.ts` (the leading underscore keeps Vercel from deploying it as a function); Vercel provides the runtime
+
+### Model Failover (`api/_failover.ts`, `api/_providers.ts`)
+
+Free-tier models can answer `429`/`503` at any moment, so the proxy walks a chain of models instead of failing fast: `GEMINI_MODEL` (default `gemini-3.5-flash-lite`), then `GEMINI_FALLBACK_MODELS` (default both Flash-Lite models, duplicates dropped), then Groq when `GROQ_API_KEY` is set, all retried for up to three passes with short pauses. `gemini-3.6-flash` (slow, small daily cap) is tried only on the final pass, with time held back for it.
+
+- **Deadline**: the browser sends its own timeout minus 3 s as `budgetMs` (30 s for task analysis and pre-answering, 60 s for the report paragraph); the proxy clamps it to 10-55 s, and `vercel.json` gives the function a 60 s `maxDuration`
+- **Per failure**: busy, 5xx or a timed-out attempt moves on and is retried next pass; an unusable (non-JSON-object) reply or a `404` model is not asked again; a failing Groq call is skipped; any other Gemini `4xx` stops with `502`
+- **Response**: `{ text, model }`, where `text` is the reply's JSON object re-serialized; failures return `{ error }` with a user-safe message and the status (`429`/`503` busy, `502` unavailable, `504` timeout), and the browser falls back to local rules as before
+- **Keys**: the Gemini key goes in the `x-goog-api-key` header, not the URL, so it stays out of request logs
 
 ## Email Report Delivery
 

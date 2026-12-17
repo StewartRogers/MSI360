@@ -20,7 +20,7 @@ No linter is configured. Code quality relies on TypeScript strict mode and tests
 
 ### Key directories
 
-- **`api/`** -- Vercel serverless functions (`gemini.ts` proxies Gemini API, `send-report.ts` emails the PDF report via Resend). Request/response types live in `_vercel-types.ts` (no `@vercel/node` package). `api/` is outside `tsconfig.json`; only `send-report.ts` gets typechecked, via its unit test import
+- **`api/`** -- Vercel serverless functions (`gemini.ts` proxies the AI chain with model and Groq failover via `_failover.ts`/`_providers.ts`, `send-report.ts` emails the PDF report via Resend). Request/response types live in `_vercel-types.ts` (no `@vercel/node` package). `api/` is outside `tsconfig.json`; only `send-report.ts`, `gemini.ts`, `_failover.ts` and `_providers.ts` get typechecked, via their unit test imports
 - **`src/data/`** -- Question catalog (`catalog.ts`), tag taxonomy (`tags.ts`), 30+ translation files (`translations/`)
 - **`src/logic/`** -- Business logic: `questionnaire/` (routing, AI interpretation, pre-answering), `scoring/` (risk calculation), `ai/` (Gemini client)
 - **`src/report/`** -- PDF generation with `@react-pdf/renderer`. Entry: `reportActions.ts` -> `ReportDocument.tsx`
@@ -38,7 +38,7 @@ No linter is configured. Code quality relies on TypeScript strict mode and tests
 
 ### AI integration
 
-Gemini API calls go through a Vercel serverless proxy at `api/gemini.ts`. The API key stays server-side. Three workflows:
+AI calls go through a Vercel serverless proxy at `api/gemini.ts`. The API keys stay server-side. The proxy walks a failover chain (Gemini primary, Gemini fallbacks, Groq if `GROQ_API_KEY` is set, then a slow last-resort Gemini model) inside a deadline the browser sends as `budgetMs`, and returns `{ text, model }`. Three workflows:
 - **Task interpretation** (`aiTaskInterpretation.ts`): free text -> routing tags + missing details
 - **Pre-answering** (`preAnswering.ts`): auto-fill answers at >= 0.9 confidence
 - **Report analysis** (`reportAnalysis.ts`): background paragraph for PDF
@@ -71,7 +71,8 @@ VITE_GEMINI_ENABLED=true
 Server-side (Vercel project settings):
 ```
 GEMINI_API_KEY=your_real_key
-GEMINI_MODEL=gemini-3.1-flash-lite
+GEMINI_MODEL=gemini-3.5-flash-lite        # optional; also GEMINI_FALLBACK_MODELS, GEMINI_LAST_RESORT_MODELS
+GROQ_API_KEY=your_real_key                # optional failover provider; also GROQ_MODEL
 ALLOWED_ORIGINS=https://your-domain.vercel.app
 RESEND_API_KEY=your_real_key
 RESEND_FROM_EMAIL="Prototype <onboarding@resend.dev>"
