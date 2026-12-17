@@ -37,3 +37,10 @@ declare module "node:assert/strict" {
   export { ok, equal, deepEqual, match, rejects };
   export default assert;
 }
+
+declare module "node:fs" {
+  function readdirSync(path: string): string[];
+  function readFileSync(path: string, encoding: "utf8"): string;
+
+  export { readdirSync, readFileSync };
+}

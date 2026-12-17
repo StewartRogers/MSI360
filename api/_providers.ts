@@ -3,7 +3,7 @@
 // than the @google/genai SDK, so the proxy keeps its zero-dependency footprint.
 // The leading underscore keeps Vercel from deploying this file as a function.
 
-import type { Model } from "./_failover";
+import type { Model } from "./_failover.js";
 
 // api/ has no @types/node, so `process` needs an ambient type here.
 declare const process: { env: Record<string, string | undefined> };

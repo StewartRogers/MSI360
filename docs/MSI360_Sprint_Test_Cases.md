@@ -141,6 +141,7 @@ npm run test:automated
 | AT-117 | `tests/unit/ai-failover.test.ts` | Unit test | Providers surface the HTTP status of a failed call. | A `503` from the provider rejects with `status` 503 so the loop treats it as busy. |
 | AT-118 | `tests/unit/ai-failover.test.ts` | Unit test | `parseJsonObjectText` accepts JSON objects and rejects other replies. | Objects (also inside stray text or code fences) are re-serialized; arrays, prose and empty text are rejected. |
 | AT-119 | `tests/unit/ai-failover.test.ts` | Unit test | `resolveBudgetMs` clamps the browser's budget and `reserveFor` leaves room for the last resort. | Missing or non-numeric budgets use 25 s, others are clamped to 10-55 s, and the reserve fits at least one attempt. |
+| AT-120 | `tests/unit/ai-failover.test.ts` | Deployment guard test | Runtime imports between `api/` files end in `.js`. | Every non-type relative import in `api/*.ts` names a `.js` file, so Vercel's unbundled ESM functions do not crash with `ERR_MODULE_NOT_FOUND`. |
 
 ## Manual Test Cases
 

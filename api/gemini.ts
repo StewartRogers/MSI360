@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "./_vercel-types";
-import { AiError, AI_MESSAGES, generateWithFailover } from "./_failover";
-import { modelChain } from "./_providers";
+import { AiError, AI_MESSAGES, generateWithFailover } from "./_failover.js";
+import { modelChain } from "./_providers.js";
 
 // api/ has no @types/node, so `process` needs an ambient type here -- otherwise
 // Vercel's function type-check reports TS2591 (same as api/send-report.ts).

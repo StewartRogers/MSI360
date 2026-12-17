@@ -6,6 +6,7 @@
  */
 import test, { afterEach, beforeEach, mock } from "node:test";
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { AiError, AI_MESSAGES, generateWithFailover, type Model } from "../../api/_failover";
 import { DEFAULT_MODELS, GROQ_API_URL, modelChain } from "../../api/_providers";
 import { DEFAULT_BUDGET_MS, MAX_BUDGET_MS, MIN_BUDGET_MS, parseJsonObjectText, reserveFor, resolveBudgetMs } from "../../api/gemini";
@@ -186,4 +187,16 @@ test("resolveBudgetMs clamps the browser's budget and reserveFor leaves room for
   assert.equal(resolveBudgetMs(600_000), MAX_BUDGET_MS);
   assert.ok(reserveFor(27_000) >= 5_000);
   assert.ok(reserveFor(MAX_BUDGET_MS) < MAX_BUDGET_MS);
+});
+
+test("api/ runtime imports of sibling files end in .js so Vercel's ESM loader can resolve them", () => {
+  // package.json sets "type": "module", and Vercel compiles each api/ file to
+  // its own .js without bundling, so `from "./_failover"` fails at runtime with
+  // ERR_MODULE_NOT_FOUND even though bundled tests and the build pass.
+  for (const file of readdirSync("api").filter((name) => name.endsWith(".ts"))) {
+    const source = readFileSync(`api/${file}`, "utf8");
+    for (const match of source.matchAll(/^import (?!type )[^;]*?from "(\.[^"]+)";/gm)) {
+      assert.ok(match[1].endsWith(".js"), `api/${file} imports "${match[1]}" without a .js extension`);
+    }
+  }
 });
