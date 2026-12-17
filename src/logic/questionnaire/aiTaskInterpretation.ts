@@ -1,7 +1,7 @@
 import { taskFallbackProvider, taskInterpretationTemperature } from "../../config/aiConfig";
 import { tagTaxonomy } from "../../data/catalog";
 import type { AiOutput, Question } from "../../types";
-import { getGeminiApiUrl, parseGeminiJson, postGeminiPrompt } from "../ai/geminiClient";
+import { getGeminiApiUrl, parseGeminiJson, postGeminiPrompt, readProxyText } from "../ai/geminiClient";
 import { clamp, stringOrFallback } from "../ai/valueUtils";
 import { interpretTaskDescriptionFallback } from "./taskFallbackRules";
 
@@ -49,9 +49,8 @@ async function interpretWithGemini(question: Question, response: string): Promis
     throw new Error(`Gemini request failed with ${result.status}`);
   }
 
-  const data = await result.json();
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (typeof text !== "string" || !text.trim()) {
+  const text = await readProxyText(result);
+  if (!text) {
     throw new Error("Gemini returned no JSON text");
   }
 

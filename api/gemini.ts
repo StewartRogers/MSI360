@@ -1,11 +1,11 @@
 import type { VercelRequest, VercelResponse } from "./_vercel-types";
+import { AiError, AI_MESSAGES, generateWithFailover } from "./_failover";
+import { modelChain } from "./_providers";
 
 // api/ has no @types/node, so `process` needs an ambient type here -- otherwise
 // Vercel's function type-check reports TS2591 (same as api/send-report.ts).
 declare const process: { env: Record<string, string | undefined> };
 
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const GEMINI_MODEL = process.env.GEMINI_MODEL;
 const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS?.split(",").map((s: string) => s.trim()).filter(Boolean);
 
 // Pre-answer prompts (preAnswering.ts) embed full label/option text for every
@@ -21,7 +21,46 @@ const RATE_LIMIT_MAX_REQUESTS = 20;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const requestLog = new Map<string, number[]>();
 
-function isRateLimited(clientId: string): boolean {
+// Whole-call deadline for the failover chain. The browser sends its own
+// timeout minus a margin as `budgetMs` (30 s for task analysis and
+// pre-answering, 60 s for the report paragraph); it is clamped so the
+// function always finishes inside vercel.json's maxDuration of 60 s.
+export const DEFAULT_BUDGET_MS = 25_000;
+export const MIN_BUDGET_MS = 10_000;
+export const MAX_BUDGET_MS = 55_000;
+const PAUSES_MS = [1_000, 3_000];
+
+export function resolveBudgetMs(requested: unknown): number {
+  if (typeof requested !== "number" || !Number.isFinite(requested)) return DEFAULT_BUDGET_MS;
+  return Math.min(MAX_BUDGET_MS, Math.max(MIN_BUDGET_MS, Math.round(requested)));
+}
+
+/** Time held back for the slow last-resort model on the final pass. */
+export function reserveFor(budgetMs: number): number {
+  return Math.round(budgetMs * 0.35);
+}
+
+/**
+ * Accepts a reply only if it holds a JSON object, tolerating stray text around
+ * it (the same leniency as the browser's parseGeminiJson). Returns the object
+ * re-serialized, so callers always get clean JSON whichever model answered.
+ */
+export function parseJsonObjectText(text: string): string | undefined {
+  const tryParse = (candidate: string) => {
+    try {
+      const value: unknown = JSON.parse(candidate);
+      return value && typeof value === "object" && !Array.isArray(value) ? JSON.stringify(value) : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const direct = tryParse(text);
+  if (direct !== undefined) return direct;
+  const match = text.match(/\{[\s\S]*\}/);
+  return match ? tryParse(match[0]) : undefined;
+}
+
+export function isRateLimited(clientId: string): boolean {
   const now = Date.now();
   const timestamps = (requestLog.get(clientId) ?? []).filter(t => now - t < RATE_LIMIT_WINDOW_MS);
   timestamps.push(now);
@@ -29,7 +68,7 @@ function isRateLimited(clientId: string): boolean {
   return timestamps.length > RATE_LIMIT_MAX_REQUESTS;
 }
 
-function getClientId(req: VercelRequest): string {
+export function getClientId(req: VercelRequest): string {
   const forwardedFor = req.headers["x-forwarded-for"];
   const ip = Array.isArray(forwardedFor) ? forwardedFor[0] : forwardedFor?.split(",")[0].trim();
   return ip || req.socket?.remoteAddress || "unknown";
@@ -65,12 +104,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return;
   }
 
-  if (!GEMINI_API_KEY || !GEMINI_MODEL) {
-    res.status(500).json({ error: "Gemini environment variables not configured" });
-    return;
-  }
-
-  const { prompt, temperature } = req.body ?? {};
+  const { prompt, temperature, budgetMs } = req.body ?? {};
 
   if (typeof prompt !== "string" || !prompt) {
     res.status(400).json({ error: "Missing prompt" });
@@ -82,24 +116,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return;
   }
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+  const chain = modelChain({ text: prompt, temperature: typeof temperature === "number" ? temperature : 0.1 });
+  const budget = resolveBudgetMs(budgetMs);
 
   try {
-    const upstream = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: typeof temperature === "number" ? temperature : 0.1,
-          responseMimeType: "application/json"
-        }
-      })
+    const { value, model } = await generateWithFailover({
+      ...chain,
+      budgetMs: budget,
+      reserveMs: reserveFor(budget),
+      pausesMs: PAUSES_MS,
+      parse: parseJsonObjectText,
+      label: "MSI360 AI"
     });
-
-    const data = await upstream.text();
-    res.status(upstream.status).setHeader("Content-Type", upstream.headers.get("content-type") || "application/json").send(data);
-  } catch {
-    res.status(502).json({ error: "Failed to reach Gemini API" });
+    res.status(200).json({ text: value, model });
+  } catch (err) {
+    if (err instanceof AiError) {
+      if (err.status === 429 || err.status === 503) res.setHeader("Retry-After", "60");
+      res.status(err.status).json({ error: err.message });
+      return;
+    }
+    console.error("MSI360 AI: unexpected failure", err);
+    res.status(502).json({ error: AI_MESSAGES.unavailable });
   }
 }

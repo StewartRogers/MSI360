@@ -2,7 +2,7 @@ import { questionIds } from "../app/questionAssets";
 import { reportAnalysisMaxCharacters, reportAnalysisRequestTimeoutMs, reportAnalysisTemperature, reportAnalysisWordRange } from "../config/aiConfig";
 import { reportAnalysisReferenceLinks } from "../data/reportReferences";
 import { translations } from "../data/translations";
-import { getGeminiApiUrl, parseGeminiJson, postGeminiPrompt } from "../logic/ai/geminiClient";
+import { getGeminiApiUrl, parseGeminiJson, postGeminiPrompt, readProxyText } from "../logic/ai/geminiClient";
 import { isRecord } from "../logic/ai/valueUtils";
 import type { AiOutput, AiReportAnalysis, Answers } from "../types";
 
@@ -27,9 +27,8 @@ async function generateReportAnalysisWithGemini(answers: Answers, aiOutputs: Rec
     throw new Error(`Gemini report analysis request failed with ${result.status}`);
   }
 
-  const data = await result.json();
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (typeof text !== "string" || !text.trim()) {
+  const text = await readProxyText(result);
+  if (!text) {
     throw new Error("Gemini returned no report analysis JSON text");
   }
 
