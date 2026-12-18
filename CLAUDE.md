@@ -21,7 +21,7 @@ No linter is configured. Code quality relies on TypeScript strict mode and tests
 ### Key directories
 
 - **`api/`** -- Vercel serverless functions (`gemini.ts` proxies the AI chain with model and Groq failover via `_failover.ts`/`_providers.ts`, `send-report.ts` emails the PDF report via Resend). Request/response types live in `_vercel-types.ts` (no `@vercel/node` package). `_origin.ts` holds the shared origin check. Each proxy's default export is built by a factory (`createGeminiHandler`, `createSendReportHandler`) so `tests/unit/proxy-handlers.test.ts` can pass its own settings and fakes. `api/` is outside `tsconfig.json`; only the files the unit tests import (`send-report.ts`, `gemini.ts`, `_origin.ts`, `_failover.ts`, `_providers.ts`) get typechecked
-- **`src/data/`** -- Question catalog (`catalog.ts`), tag taxonomy (`tags.ts`), 30+ translation files (`translations/`)
+- **`src/data/`** -- Question definitions (`questions.ts`, imported through the `catalog.ts` barrel), risk factors and tag taxonomy (`tags.ts`), 40+ translation files (`translations/`)
 - **`src/logic/`** -- Business logic: `questionnaire/` (routing, AI interpretation, pre-answering), `scoring/` (risk calculation), `ai/` (Gemini client)
 - **`src/report/`** -- PDF generation with `@react-pdf/renderer`. Entry: `reportActions.ts` -> `ReportDocument.tsx`
 - **`src/config/`** -- Tunable constants: AI thresholds (`aiConfig.ts`), scoring bands (`scoringConfig.ts`), UI timing (`uiConfig.ts`)
@@ -58,6 +58,7 @@ The proxy is hardened: same-origin fallback when `ALLOWED_ORIGINS` is unset (fai
 - Translations: `en.ts` is the reference; other languages fall back to English
 - Partial translations use `withEnglishFallback`; translator CSVs round-trip via `scripts/translation-sheet.mjs` (`hur` Halkomelem is a test entry)
 - In `api/`, runtime imports of sibling files must end in `.js` (`from "./_failover.js"`): `package.json` is `"type": "module"` and Vercel compiles each file without bundling, so an extensionless import crashes the function with `ERR_MODULE_NOT_FOUND` even though tests and the build pass
+- Layout: the column width is the `--app-width` variable in `src/ui/styles/base.css` (phones `min(100%, 440px)`; 768px+ one third of the window, min 600px). Use `100%`, not `100vw`, for widths: `100vw` includes the scrollbar and causes horizontal scrolling. Desktop-only rules go in `@media (min-width: 768px)`, short-screen spacing in `@media (max-height: 800px)` (both in `screens.css`)
 - After changing tests, update `docs/MSI360_Sprint_Test_Cases.md`
 - After changing behavior/structure, update `README.md` (including file hierarchy)
 - See `AGENTS.md` for development guidelines

@@ -1,6 +1,6 @@
 # MSI360
 
-MSI360 is a **React/TypeScript prototype** for a mobile-first musculoskeletal injury (MSI) risk assessment tool, deployed to Vercel. It renders questions from local TypeScript data, keeps answers in browser memory, and uses the Gemini API (via a serverless proxy) for intelligent text-answer interpretation and pre-filling of follow-up questions. The app generates a comprehensive PDF report in the browser with risk scores, category analyses, and actionable guidance, which can optionally be emailed to the worker via Resend.
+MSI360 is a **React/TypeScript prototype** for a mobile-first musculoskeletal injury (MSI) risk assessment tool, deployed to Vercel. It is designed for phones and lays out as a wider desktop app on screens 768px and wider. It renders questions from local TypeScript data, keeps answers in browser memory, and uses the Gemini API (via a serverless proxy) for intelligent text-answer interpretation and pre-filling of follow-up questions. The app generates a comprehensive PDF report in the browser with risk scores, category analyses, and actionable guidance, which can optionally be emailed to the worker via Resend.
 
 **There is no database in this version.** Assessment state lives in browser memory. Gemini API calls are proxied through a Vercel serverless function (`api/gemini.ts`) to keep the API key server-side; the PDF report email is sent through a second serverless function (`api/send-report.ts`) using Resend, keeping that API key server-side as well.
 
@@ -46,7 +46,10 @@ npm run test:automated     # Automated unit and integration tests
 | **TypeScript 5** | Type-safe code |
 | **Vite 8** | Fast build tool and dev server |
 | **@react-pdf/renderer** | Browser-side PDF generation |
-| **Gemini API** | AI text interpretation and pre-answering |
+| **Gemini API** (Groq optional failover) | AI text interpretation, pre-answering, and report analysis |
+| **Vercel serverless functions** | `api/` proxies that keep the AI and email API keys server-side |
+| **Resend** | Emails the PDF report (optional) |
+| **Vercel Analytics** | Page-visit analytics |
 | **Azure Translator** | Planned for future language translation |
 
 ## Project Overview
@@ -67,7 +70,7 @@ MSI360 follows a component-driven architecture with clear separation of concerns
 
 The assessment uses a **single-page progressive flow**:
 
-1. **Intro** → **Language Selection** → **Role** → **Time in Role** → **Task Description**
+1. **Prototype notice** (must be confirmed) → **Intro** → **Language Selection** → **Role** → **Time in Role** → **Description** (explains the questions that follow) → **Task Description**
 2. AI interpretation runs after task description
 3. **Height** → **Dynamic Assessment Questions** (routed by tags and previous answers)
 4. **Score Summary** → **Email Entry** (optionally sends the PDF report via Resend) → **Report Download** → **Submit** → **Complete**
@@ -105,6 +108,10 @@ VITE_AZURE_TRANSLATOR_ENDPOINT=https://api.cognitive.microsofttranslator.com
 AGENTS.md                              # Development guidelines
 README.md                              # This file
 CLAUDE.md                              # Claude Code guidance
+LICENSE                                # MIT license
+.env.local.template                    # Copy to .env.local for local settings
+.hintrc                                # webhint editor settings
+image-list.txt                         # List of question image file names (reference only; not read by the app)
 package.json                           # Dependencies and scripts
 tsconfig.json                          # TypeScript configuration
 vite.config.ts                         # Vite build configuration
@@ -153,12 +160,13 @@ src/
     uiConfig.ts                       # UI constants (toast duration, etc.)
   
   data/
-    catalog.ts                        # Question structure, options, risk scores
+    catalog.ts                        # Barrel: re-exports questions, languages, sections, risk factors, tags
     languages.ts                      # Supported languages and RTL metadata
-    questions.ts                      # Question definitions (deprecated in favor of catalog)
+    questions.ts                      # Question definitions: options, risk scores, routing tags
     reportReferences.ts               # Report generation reference data
     sections.ts                       # Assessment section groupings
-    tags.ts                           # Routing tags and taxonomy
+    tags.ts                           # Risk factors, routing tags and taxonomy
+    translationText.ts                # Localized question text with English fallback
     translations/
       index.ts                        # Translation index
       en.ts                           # English (primary language)
@@ -249,11 +257,16 @@ Every screen ends with a small footer: "MSISafe and MSI360 are not affiliated wi
 
 On arrival, a **Prototype only** dialog (`src/ui/components/PrototypeNotice.tsx`, wording in `prototypeNoticeState.ts`) says the app is an unvalidated prototype that is not professional advice, and that business decisions or changes to work, equipment, or workplaces need a qualified professional first. It must be confirmed with **I understand**: there is no close button, Escape is ignored, and the page behind it is inert (native `<dialog>` with `showModal()`). It shows on every page load (a refresh, a new tab, a new visit, and each load of the phone preview); nothing is remembered. Like the footer it is English-only, since it appears before a language is chosen.
 
-### Layout
+## Layout and Responsiveness
 
-The app is one centered column. Phones and windows narrower than 768px get a phone-width column (up to 440px); from 768px it reads as a desktop app, one third of the window and never narrower than 600px (the `--app-width` variable in `src/ui/styles/base.css`; 600px at 1440px wide, 640px at 1920px). Text blocks with phone-sized fixed widths fill the wider column, and action buttons sit side by side (Back on the left, Continue on the right; the report screen's Download PDF, Email Report and Done share one row) instead of stacking as they do on phones (`src/ui/styles/screens.css`). Continue stays first in the DOM, so it is still first in keyboard order. Every new screen or question scrolls back to the top of the page (`App.tsx`).
+The app is one centered column (`.app-shell`), sized by the `--app-width` variable in `src/ui/styles/base.css`:
 
-### Touch screens
+- **Phones and windows narrower than 768px:** a phone-width column, `min(100%, 440px)`. It uses `100%` of the body rather than `100vw`, because `100vw` includes a desktop browser's vertical scrollbar and made scrolling pages 15px too wide (with a horizontal scrollbar) in the phone preview.
+- **768px and wider:** a desktop layout, one third of the window and never narrower than 600px (600px at 1440px wide, 640px at 1920px). Text blocks that have phone-sized fixed widths fill the wider column, and action buttons sit side by side (Back on the left, Continue on the right; the report screen's Download PDF, Email Report and Done share one row) instead of stacking (`src/ui/styles/screens.css`). Continue stays first in the DOM, so it is still first in keyboard order, and right-to-left languages mirror the order.
+- **Screens 800px tall or less** (small Androids, and most phones once the browser's toolbars show): a `max-height: 800px` block in `screens.css` tightens the vertical spacing, so short screens (intro, language, single-choice questions, email, report ready) fit without scrolling at the preview's Phone 390x844, Small Android 360x740 and Large phone 430x932 sizes. Long questions still scroll.
+- **Scroll position:** every new screen or question scrolls back to the top of the page (an effect in `App.tsx` on the step and question index).
+
+### Touch Screens
 
 Rules under `@media (pointer: coarse)` in `src/ui/styles/components.css` apply only on phones and tablets: text fields use 16px text (iOS Safari zooms into any field with smaller text and stays zoomed), and answer rows and the intro "What is an MSI?" link get larger tap areas through padding offset by negative margins, so the layout does not move. The email field uses `type="email"` with autocapitalize and autocorrect off. Checked at iPhone 16 (393x852), iPhone 17 / 16 Pro / 17 Pro (402x874), and Pro Max (440x956) sizes: no horizontal scrolling or clipped content on any screen.
 
@@ -272,7 +285,7 @@ On screens 768px and wider, a **Prototype preview** bar at the top switches betw
 
 ### Question Structure
 
-Question definitions live in `src/data/catalog.ts` and include:
+Question definitions live in `src/data/questions.ts` (application code imports them through the `src/data/catalog.ts` barrel) and include:
 
 - Question IDs (mirrored from source doc: `question-1` through `question-42`)
 - Question type (`multi_choice` or `text`)
@@ -324,12 +337,13 @@ During the assessment, option selections are treated as **draft answers** until 
 
 ### Scored vs. Context-Only Factors
 
-- **Current symptom/discomfort questions** (Q5, Q6) are kept for routing and report context but do **not** contribute to risk scores
-- **Scored risk factors**: contact stress, force, awkward posture, static posture, repetition, vibration, cold, and psychosocial modifiers
+- **Current symptom/discomfort questions** (Q9, Q10) are kept for routing and report context but do **not** contribute to risk scores
+- **Scored risk factors** (`riskFactors` in `src/data/tags.ts`): contact stress, force, awkward posture, repetition, and environmental factors (vibration, glare, seeing fine detail, cold, overtime, and tight deadlines)
+- **Psychosocial questions** (Q7, Q8, Q41, Q42) feed a hidden multiplier on the composite score; Q41 and Q42 also score under environmental factors
 
 ## Gemini Integration
 
-Gemini is used in four places:
+The AI code lives in these files:
 
 | Location | Purpose |
 |---|---|
@@ -453,8 +467,8 @@ Not a standalone report category, but a hidden score modifier:
 
 - **Q7/Q8 mappings:** great extent = 1, some extent = 2, rarely = 3, not at all = 4
 - **Q41/Q42 mappings:** never = 1, rarely = 2, sometimes = 3, frequently = 4
-- **Calculation:** Average of whichever four questions were answered; if none answered, multiplier = 1
-- **Logic:** Scores below 1.5 multiply the base composite; scores above 1.5 suppress the modifier
+- **Calculation:** Average of whichever of the four questions were answered; if none were answered, the multiplier is 1
+- **Multiplier** (`src/config/scoringConfig.ts`): average below 1.5 = ×1 (no change); 1.5 to below 2.4 = ×1.3; 2.4 or higher = ×1.6. The result is capped at 4
 
 ### Score Display Format
 
@@ -523,8 +537,8 @@ Frequently adjusted prototype constants are centralized:
 
 ### `src/config/aiConfig.ts`
 
-- Gemini model name and request timeout
-- Prompt temperatures and sampling parameters
+- Browser request timeouts (the model chain itself is configured server-side in `api/_providers.ts`)
+- Prompt temperatures
 - Pre-answer confidence threshold (default ≥ 0.9)
 - Report-analysis length limits
 - Fallback provider IDs and confidence levels
@@ -543,7 +557,6 @@ Frequently adjusted prototype constants are centralized:
 ### `src/config/uiConfig.ts`
 
 - AI fallback toast visibility duration
-- Progress bar step calculations
 
 **Note:** Question structure, option risk mappings, routing tags, and fallback rules intentionally remain in their domain files (`src/data/`, `src/logic/questionnaire/`) for easier maintenance and testing.
 
@@ -555,16 +568,22 @@ Tests live in `tests/` and use Node's built-in test runner with esbuild bundling
 
 | Test File | Focus |
 |---|---|
+| `integration/assessment-flow.test.ts` | End-to-end assessment progression, routing, drafts, and scoring |
 | `routing.test.ts` | Tag-based routing logic |
 | `answer-selection.test.ts` | Answer commit and draft logic |
-| `assessment-flow.test.ts` | End-to-end assessment progression |
 | `scoring.test.ts` | Risk calculation |
 | `score-presentation.test.ts` | Score display formatting |
-| `ai.test.ts` | Gemini response parsing |
+| `ai.test.ts` | AI prompts, local fallback rules, and validation of AI answers |
+| `ai-failover.test.ts` | Proxy model failover loop, model chain, and deadline clamping |
+| `proxy-handlers.test.ts` | Both API proxies: origin, method, rate limit, validation, and responses |
+| `send-report.test.ts` | Email validation, attachment cap, escaping, and rate limiting |
 | `report-data.test.ts` | Report data generation |
 | `report-document.test.ts` | PDF structure integrity |
 | `loading-state.test.ts` | Loading and async state handling |
 | `translations.test.ts` | Translation completeness against `en.ts` |
+| `preview-toggle.test.ts` | Preview bar saved choice, phone scaling, and same-origin frame path |
+| `prototype-notice.test.ts` | Prototype dialog wording |
+| `disclaimer.test.ts` | Non-affiliation footer wording |
 
 ### Test Coverage Focus
 
@@ -606,12 +625,9 @@ See **`AGENTS.md`** for detailed development practices:
 
 ## Known Limitations
 
-- Non-English translation files are currently placeholders
+- Translations cover every English string (checked by `translations.test.ts`), except the Halkomelem (`hur`) test entry, which is mostly English; the PDF report is English-only by design
 - Azure Translator API is not yet integrated
+- The proxies' rate limits are in memory, so they reset on a cold start and are not shared across instances
 - Gemini API calls are proxied through a Vercel serverless function; local dev requires `vercel dev` for AI features
 - Later survey/review result pages are functional placeholders pending final UI designs
 - Question grading mappings are prototype placeholders (subject to final grading review)
-
-## Language Composition
-
-This repository is **98.7% TypeScript**, 1.2% CSS, and 0.1% other languages.

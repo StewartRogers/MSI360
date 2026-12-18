@@ -729,8 +729,8 @@
   }
 
   .report-card {
-    padding-right: 14vw;
-    padding-left: 14vw;
+    padding-right: 7vw;
+    padding-left: 7vw;
   }
 }
 
@@ -775,5 +775,67 @@
   .report-actions {
     grid-auto-columns: 1fr;
     grid-auto-flow: column;
+  }
+}
+
+/*
+ * Short screens (800px tall or less: small Androids, and most phones once the
+ * browser's toolbars are showing). Tighter vertical spacing so screens with
+ * little content fit without scrolling; long questions still scroll.
+ */
+@media (max-height: 800px) {
+  .page {
+    padding-bottom: 12px;
+  }
+
+  .content-block {
+    padding-top: 28px;
+  }
+
+  .wrap-page .content-block {
+    padding-top: 24px;
+  }
+
+  .actions {
+    padding-top: 20px;
+    padding-bottom: 16px;
+  }
+
+  .page-intro {
+    padding-top: 28px;
+  }
+
+  .page-intro p {
+    margin-bottom: 22px;
+  }
+
+  .intro-actions {
+    margin-top: 36px;
+  }
+
+  .report-card {
+    margin-top: 18px;
+    padding-top: 14px;
+    padding-bottom: 18px;
+  }
+
+  .report-icon {
+    width: 40px;
+    height: 40px;
+    margin-bottom: 6px;
+  }
+
+  .report-card h3 {
+    margin-bottom: 12px;
+  }
+
+  .report-actions {
+    gap: 10px;
+    margin-top: 18px;
+  }
+
+  .disclaimer-footer {
+    padding-top: 10px;
+    padding-bottom: 12px;
   }
 }

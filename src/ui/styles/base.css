@@ -42,9 +42,13 @@ input:disabled {
  * Width of the app column. Phones and narrow windows get a phone-width column;
  * from 768px the app reads as a desktop app: one third of the window, never
  * narrower than 600px, centered on the grey page.
+ *
+ * The phone width uses 100% (of the body), not 100vw: 100vw includes a desktop
+ * browser's vertical scrollbar, so a scrolling page would be 15px too wide and
+ * grow a horizontal scrollbar too (seen in the phone preview).
  */
 :root {
-  --app-width: min(100vw, 440px);
+  --app-width: min(100%, 440px);
 }
 
 @media (min-width: 768px) {
