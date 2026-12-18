@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { prototypeNoticeConfirmLabel, prototypeNoticeParagraphs, prototypeNoticeTitle } from "./prototypeNoticeState";
+import { prototypeNoticeConfirmLabel, prototypeNoticeParagraphs, prototypeNoticeTitle, shouldShowPrototypeNotice } from "./prototypeNoticeState";
 
 /**
  * Modal prototype disclaimer shown every time the app loads: a refresh, a new
- * tab, a new visit, and each load of the phone preview. Nothing is remembered.
+ * tab, or a new visit. Nothing is remembered. The copy of the app inside the
+ * Mobile preview frame skips it, since the page around the frame already asked.
  * It must be confirmed: there is no close button, and Escape is ignored. Uses
  * the native <dialog> with showModal(), which makes the page behind it inert
  * and keeps keyboard focus inside the dialog.
  */
 export function PrototypeNotice() {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(() => shouldShowPrototypeNotice(window));
   const dialogRef = useRef<HTMLDialogElement>(null);
   const confirmedRef = useRef(false);
 

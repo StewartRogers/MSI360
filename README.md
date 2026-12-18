@@ -219,7 +219,7 @@ src/
       AppHeader.tsx                 # App header with progress
       DisclaimerFooter.tsx          # "Not affiliated with WorkSafeBC" notice on every screen
       PrototypeNotice.tsx           # "Prototype only" dialog people must confirm on arrival
-      prototypeNoticeState.ts       # Its wording
+      prototypeNoticeState.ts       # Its wording and the preview-frame check
       PreviewToggle.tsx             # Prototype Desktop / Mobile preview bar
       previewToggleState.ts         # Preview devices, saved choice, phone scaling
     screens/
@@ -238,7 +238,7 @@ tests/
     ai-failover.test.ts             # Proxy failover loop, model chain, budget clamping
     answer-selection.test.ts        # Answer commit logic
     disclaimer.test.ts              # Non-affiliation notice wording
-    prototype-notice.test.ts        # Prototype dialog wording
+    prototype-notice.test.ts        # Prototype dialog wording, skipped in our own preview frame
     loading-state.test.ts           # Loading state handling
     preview-toggle.test.ts          # Preview bar saved choice, phone scaling, same-origin frame path
     proxy-handlers.test.ts          # Both API proxies: origin, method, rate limit, validation, responses
@@ -255,7 +255,7 @@ tests/
 
 Every screen ends with a small footer: "MSISafe and MSI360 are not affiliated with, endorsed by, or sponsored by WorkSafeBC." It is one fixed English sentence (`src/ui/components/DisclaimerFooter.tsx`), deliberately kept out of the translation files so the legal wording is identical in every language.
 
-On arrival, a **Prototype only** dialog (`src/ui/components/PrototypeNotice.tsx`, wording in `prototypeNoticeState.ts`) says the app is an unvalidated prototype that is not professional advice, and that business decisions or changes to work, equipment, or workplaces need a qualified professional first. It must be confirmed with **I understand**: there is no close button, Escape is ignored, and the page behind it is inert (native `<dialog>` with `showModal()`). It shows on every page load (a refresh, a new tab, a new visit, and each load of the phone preview); nothing is remembered. Like the footer it is English-only, since it appears before a language is chosen.
+On arrival, a **Prototype only** dialog (`src/ui/components/PrototypeNotice.tsx`, wording in `prototypeNoticeState.ts`) says the app is an unvalidated prototype that is not professional advice, and that business decisions or changes to work, equipment, or workplaces need a qualified professional first. It must be confirmed with **I understand**: there is no close button, Escape is ignored, and the page behind it is inert (native `<dialog>` with `showModal()`). It shows on every page load (a refresh, a new tab, a new visit); nothing is remembered. The copy of the app inside the Mobile preview frame skips it, since the page around the frame has already asked (`shouldShowPrototypeNotice`); a frame on another site still shows it. Like the footer it is English-only, since it appears before a language is chosen.
 
 ## Layout and Responsiveness
 
@@ -582,7 +582,7 @@ Tests live in `tests/` and use Node's built-in test runner with esbuild bundling
 | `loading-state.test.ts` | Loading and async state handling |
 | `translations.test.ts` | Translation completeness against `en.ts` |
 | `preview-toggle.test.ts` | Preview bar saved choice, phone scaling, and same-origin frame path |
-| `prototype-notice.test.ts` | Prototype dialog wording |
+| `prototype-notice.test.ts` | Prototype dialog wording and preview-frame check |
 | `disclaimer.test.ts` | Non-affiliation footer wording |
 
 ### Test Coverage Focus

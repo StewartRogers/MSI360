@@ -13,3 +13,29 @@ export const prototypeNoticeParagraphs = [
 ] as const;
 
 export const prototypeNoticeConfirmLabel = "I understand";
+
+/** The parts of `window` the frame check reads, so tests can pass a fake. */
+export type FrameWindow = {
+  self: unknown;
+  top: unknown;
+  location: { origin: string };
+  parent: { location: { origin: string } };
+};
+
+/**
+ * Whether this page should show the prototype notice.
+ *
+ * The Desktop / Mobile preview loads a second copy of the app in an iframe on
+ * the same page. That page already shows the notice, so the copy in the frame
+ * skips it; otherwise Mobile mode asks twice. A frame on any other site still
+ * shows it: reading a cross-origin parent's location throws, and a different
+ * origin does not count as our preview.
+ */
+export function shouldShowPrototypeNotice(win: FrameWindow): boolean {
+  if (win.self === win.top) return true;
+  try {
+    return win.parent.location.origin !== win.location.origin;
+  } catch {
+    return true;
+  }
+}
