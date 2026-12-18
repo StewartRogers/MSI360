@@ -53,6 +53,7 @@ The proxy is hardened: same-origin fallback when `ALLOWED_ORIGINS` is unset (fai
 
 ## Key conventions
 
+- The product is always written **MSI360** (no space; never "MSI 360" or the old name "ErgoCheck") and is not translated. MSISafe is the organization: the header shows the MSISafe logo beside "MSI360"
 - Question IDs match source questionnaire (`question-1` through `question-42`)
 - `VITE_GEMINI_ENABLED` is a boolean flag only -- the real API key is server-side (`GEMINI_API_KEY`)
 - Translations: `en.ts` is the reference; other languages fall back to English

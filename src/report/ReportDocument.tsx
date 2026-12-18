@@ -14,7 +14,7 @@ import type { ReportAiGeneratedAnalysis, ReportData } from "./reportData";
  */
 export function ReportDocument({ report }: { report: ReportData }) {
   return (
-    <Document title="MSI 360 Risk Score Report" author="MSI360">
+    <Document title="MSI360 Risk Score Report" author="MSI360">
       <Page size={[612, 792]} style={styles.page} wrap>
         <IntroContent report={report} />
         <OverviewContent report={report} />
@@ -32,7 +32,7 @@ export function ReportDocument({ report }: { report: ReportData }) {
 function IntroContent({ report }: { report: ReportData }) {
   return (
     <View style={styles.pageContent}>
-      <Text style={styles.introTitle}>MSI 360 Risk Score Report</Text>
+      <Text style={styles.introTitle}>MSI360 Risk Score Report</Text>
 
       <View style={styles.metaGrid} wrap={false}>
         <View style={styles.metaGridRow}>

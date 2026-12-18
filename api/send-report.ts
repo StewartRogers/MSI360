@@ -142,7 +142,7 @@ export function createSendReportHandler({ apiKey, fromEmail, allowedOrigins, sen
 
     const html = `
     <div>
-      <p>Your MSI 360 risk report is attached as a PDF.</p>
+      <p>Your MSI360 risk report is attached as a PDF.</p>
       <ul>
         <li><strong>Date:</strong> ${safeGeneratedDate}</li>
         <li><strong>Job/task analyzed:</strong> ${safeTaskSummary}</li>

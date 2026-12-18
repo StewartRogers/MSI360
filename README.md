@@ -128,6 +128,7 @@ api/
 
 docs/
   MSI360_Sprint_Test_Cases.md         # Automated and manual test coverage
+  project-documents/                  # Course/client records (sprint plans, minutes, presentation, source spreadsheets); reference only
   translations/
     hur.csv                           # Halkomelem translator worksheet (test entry)
 
@@ -216,7 +217,7 @@ src/
     components/
       ActionButtons.tsx             # Next/Back/Continue buttons
       AnswerControls.tsx            # Answer input controls
-      AppHeader.tsx                 # App header with progress
+      AppHeader.tsx                 # Header: MSISafe logo + MSI360 product name, and progress
       DisclaimerFooter.tsx          # "Not affiliated with WorkSafeBC" notice on every screen
       PrototypeNotice.tsx           # "Prototype only" dialog people must confirm on arrival
       prototypeNoticeState.ts       # Its wording and the preview-frame check
@@ -250,6 +251,10 @@ tests/
     send-report.test.ts             # Email validation, size cap, escaping, rate limiting
     translations.test.ts            # Every language defines every English key
 ```
+
+## Branding
+
+MSISafe is the organization and MSI360 is the product. The header on every screen shows the MSISafe logo, a thin divider, and the product name **MSI360** (`BrandLockup` in `src/ui/components/AppHeader.tsx`, styles in `base.css`). The product name is always written **MSI360**, with no space, in every language; it is a brand and is not translated.
 
 ## Disclaimer
 

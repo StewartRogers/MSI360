@@ -3,7 +3,21 @@ import { getAppText } from "../../data/translationText";
 import type { Translation } from "../../types";
 
 /**
- * Main MSISafe header and optional progress indicator.
+ * MSISafe logo beside the MSI360 product name, at the top of every screen.
+ * MSISafe is the organization; MSI360 is the product the worker is using, so
+ * both are shown. The product name is a brand and is not translated.
+ */
+export function BrandLockup() {
+  return (
+    <div className="brand-lockup">
+      <img className="logo" src="/msisafe-logo.svg" alt="MSISafe" />
+      <span className="product-name">MSI360</span>
+    </div>
+  );
+}
+
+/**
+ * Main header (logo and product name) and optional progress indicator.
  *
  * Progress is clamped to a visible minimum so early screens still show movement
  * in the track when a progress step is provided.
@@ -14,7 +28,7 @@ export function AppHeader({ tone, progressStep, totalSteps, progressLabel, compa
 
   return (
     <header className={`app-header ${tone} ${compact ? "compact" : ""}`}>
-      <img className="logo" src="/msisafe-logo.svg" alt="MSISafe" />
+      <BrandLockup />
       {progressStep && totalSteps && (
         <div className="progress-wrap">
           <div className="progress-meta">
@@ -45,7 +59,7 @@ export function WrapHeader({ active, translations, isRtl = false }: { active: Wr
 
   return (
     <header className={`wrap-header ${isRtl ? "rtl-result-content" : ""}`}>
-      <img className="logo" src="/msisafe-logo.svg" alt="MSISafe" />
+      <BrandLockup />
       <div className="tab-bar">
         {tabs.map((tab) => (
           <span key={tab.id} className={tab.id === active ? "active" : ""}>

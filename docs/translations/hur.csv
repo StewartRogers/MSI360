@@ -46,13 +46,13 @@ app.report_email_copy_requested,Report ready screen Keep {placeholders} unchange
 app.report_download_pdf,Report ready screen,Download PDF,
 app.report_email_report,Report ready screen,Email Report,
 app.report_done,Report ready screen,Done,
-app.submit_title,Submit screen,Would you like to complete another ErgoCheck assessment?,
+app.submit_title,Submit screen,Would you like to complete another MSI360 assessment?,
 app.submit_option_reuse,Submit screen,"Yes, and I'd like to complete another report using the same information I provided initially allowing me to edit as needed.",
 app.submit_option_restart,Submit screen,"Yes, and I'd like to start over with new information",
 app.submit_option_no,Submit screen,"No, not right now",
 app.submit_copy,Submit screen,"Thank you, please press the button below to finish the survey.",
 app.submit_button,Submit screen,Submit,
-app.complete_title,Completion screen,Thank You For Completing The MSI 360 Survey,Huy ch q'u! Thank You For Completing The MSI 360 Survey
+app.complete_title,Completion screen,Thank You For Completing The MSI360 Survey,Huy ch q'u! Thank You For Completing The MSI360 Survey
 app.complete_body,Completion screen,Your responses help identify MSI-related hazards in your workplace and contribute to a safer work environment for everyone.,
 app.complete_next_steps_title,Completion screen,Next Steps:,
 app.complete_next_step_review,Completion screen,Review your report and recommendations,

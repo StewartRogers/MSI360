@@ -228,7 +228,7 @@ export function SubmitScreen({ value, translations, isRtl = false, onChange, onB
       <WrapHeader active="submit" translations={translations} isRtl={isRtl} />
       <section className={`page page-with-actions wrap-page submit-page ${isRtl ? "rtl-result-content" : ""}`}>
         <div className="content-block">
-          <h2>{getAppText(translations, "submit_title", "Would you like to complete another ErgoCheck assessment?")}</h2>
+          <h2>{getAppText(translations, "submit_title", "Would you like to complete another MSI360 assessment?")}</h2>
           <div className="answer-list">
             {options.map(([id, label]) => (
               <RadioRow key={id} name="next-assessment" checked={value === id} label={label} isRtl={isRtl} onChange={() => onChange(toggleSingleOption(value, id))} />
@@ -260,7 +260,7 @@ export function CompleteScreen({ translations, isRtl = false, onStartNew }: { tr
         <div className="checkmark" aria-hidden="true">
           &#10003;
         </div>
-        <h1>{getAppText(translations, "complete_title", "Thank You For Completing The MSI 360 Survey")}</h1>
+        <h1>{getAppText(translations, "complete_title", "Thank You For Completing The MSI360 Survey")}</h1>
         <p>{getAppText(translations, "complete_body", "Your responses help identify MSI-related hazards in your workplace and contribute to a safer work environment for everyone.")}</p>
         <div className="next-steps">
           <h2>{getAppText(translations, "complete_next_steps_title", "Next Steps:")}</h2>

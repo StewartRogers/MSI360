@@ -164,7 +164,7 @@ export default function App() {
           const routedTags = recomputeTags(answersWithoutPreviousAutoAnswers, nextAiOutputs);
           setAiOutputs(nextAiOutputs);
           setActiveTags(routedTags);
-          if (output.missing_details.length) setStatus(`ErgoCheck may ask about: ${output.missing_details.join(", ")}.`);
+          if (output.missing_details.length) setStatus(`MSI360 may ask about: ${output.missing_details.join(", ")}.`);
 
           const candidateQuestions = getPreAnswerCandidateQuestions(routedTags, answersWithoutPreviousAutoAnswers);
           const preAnswerOutput = isTaskAnalysisRequestFallback(output)
