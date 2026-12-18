@@ -26,6 +26,7 @@ test("interpretTextAnswer uses the local fallback and returns allowed routing ta
   const output = await interpretTextAnswer(question, "I repeatedly lift heavy boxes and use a drill.");
 
   assert.equal(output.provider, "client-keyword-fallback");
+  assert.equal(output.notes, "No Gemini API key configured; used local fallback.");
   assert.ok(output.add_tags.includes("manual_handling"));
   assert.ok(output.add_tags.includes("lifting_lowering"));
   assert.ok(output.add_tags.includes("carrying"));
@@ -275,23 +276,28 @@ test("validatePreAnswers accepts multilingual evidence when answer values are ca
   assert.equal(output[0].value, "mostly_sit");
 });
 
-test("validatePreAnswers rejects low confidence, unknown ids, invalid values, and overwritten answers", () => {
+test("validatePreAnswers enforces the 0.9 confidence threshold", () => {
   const question = getQuestion("question-6");
-  const output = validatePreAnswers(
-    {
-      auto_answers: [
-        { question_id: "question-6", value: "mostly_sit", confidence: 0.89, evidence: "Sitting at a desk" },
-        { question_id: "question-999", value: "mostly_sit", confidence: 0.99, evidence: "Sitting at a desk" },
-        { question_id: "question-6", value: "invalid_option", confidence: 0.99, evidence: "Sitting at a desk" },
-        { question_id: "question-6", value: "mostly_sit", confidence: 0.99, evidence: "Sitting at a desk" }
-      ]
-    },
-    [question],
-    "Sitting at a desk, programming all day",
-    { "question-6": { type: "multi_choice", value: "sit_and_stand" } }
-  );
+  const atThreshold = { question_id: "question-6", value: "mostly_sit", confidence: 0.9, evidence: "Sitting at a desk" };
+  const belowThreshold = { ...atThreshold, confidence: 0.89 };
 
-  assert.deepEqual(output, []);
+  assert.equal(validatePreAnswers({ auto_answers: [atThreshold] }, [question], "Sitting at a desk, programming all day", {}).length, 1);
+  assert.deepEqual(validatePreAnswers({ auto_answers: [belowThreshold] }, [question], "Sitting at a desk, programming all day", {}), []);
+});
+
+test("validatePreAnswers rejects unknown ids, invalid values, and overwritten answers", () => {
+  // Each case runs on its own: in a single batch an earlier rejection rule
+  // (already answered) would reject the entry before the rule under test runs.
+  const question = getQuestion("question-6");
+  const workerResponse = "Sitting at a desk, programming all day";
+  const valid = { question_id: "question-6", value: "mostly_sit", confidence: 0.99, evidence: "Sitting at a desk" };
+  const validateOne = (rawAnswer: Record<string, unknown>, existingAnswers: Answers = {}) =>
+    validatePreAnswers({ auto_answers: [rawAnswer] }, [question], workerResponse, existingAnswers);
+
+  assert.equal(validateOne(valid).length, 1, "control: the valid answer is accepted");
+  assert.deepEqual(validateOne({ ...valid, question_id: "question-999" }), []);
+  assert.deepEqual(validateOne({ ...valid, value: "invalid_option" }), []);
+  assert.deepEqual(validateOne(valid, { "question-6": { type: "multi_choice", value: "sit_and_stand" } }), []);
 });
 
 test("validatePreAnswers rejects ungrounded evidence", () => {
@@ -324,23 +330,46 @@ test("validatePreAnswers rejects translated option labels instead of canonical o
   assert.deepEqual(output, []);
 });
 
-test("validatePreAnswers rejects incomplete grouped answers, invalid group ids, and exclusive conflicts", () => {
+test("validatePreAnswers rejects incomplete grouped answers, invalid group values, and exclusive conflicts", () => {
   const postureQuestion = getQuestion("question-20");
   const gripQuestion = getQuestion("question-13");
-  const output = validatePreAnswers(
+  const workerResponse = "The work involves leaning forward with no slippery tools.";
+  const validateOne = (rawAnswer: Record<string, unknown>) =>
+    validatePreAnswers({ auto_answers: [rawAnswer] }, [postureQuestion, gripQuestion], workerResponse, {});
+  const posture = { question_id: "question-20", value: { forward_backward: "some", sideways: "never" }, confidence: 0.99, evidence: "leaning forward" };
+
+  assert.equal(validateOne(posture).length, 1, "control: a complete grouped answer is accepted");
+  assert.deepEqual(validateOne({ ...posture, value: { forward_backward: "some" } }), []);
+  assert.deepEqual(validateOne({ ...posture, value: { forward_backward: "some", sideways: "sometimes" } }), []);
+  assert.deepEqual(validateOne({ question_id: "question-13", value: ["none", "slippery"], confidence: 0.99, evidence: "no slippery tools" }), []);
+});
+
+test("validatePreAnswers handles unknown group ids by question type", () => {
+  // Grouped single-choice answers are rebuilt from the catalog's groups, so an
+  // unknown group key is dropped; grouped select-all answers are rejected.
+  const postureQuestion = getQuestion("question-20");
+  const symptomBodyQuestion = getQuestion("question-10");
+  const workerResponse = "Leaning forward all day, with neck pain on one side.";
+
+  const posture = validatePreAnswers(
     {
       auto_answers: [
-        { question_id: "question-20", value: { forward_backward: "some" }, confidence: 0.99, evidence: "leaning forward" },
-        { question_id: "question-20", value: { forward_backward: "some", sideways: "sometimes" }, confidence: 0.99, evidence: "leaning forward" },
-        { question_id: "question-13", value: ["none", "slippery"], confidence: 0.99, evidence: "no slippery tools" }
+        { question_id: "question-20", value: { forward_backward: "some", sideways: "never", twisting: "some" }, confidence: 0.99, evidence: "Leaning forward" }
       ]
     },
-    [postureQuestion, gripQuestion],
-    "The work involves leaning forward with no slippery tools.",
+    [postureQuestion],
+    workerResponse,
     {}
   );
+  assert.equal(posture.length, 1);
+  assert.deepEqual(posture[0].value, { forward_backward: "some", sideways: "never" });
 
-  assert.deepEqual(output, []);
+  const symptomAnswer = { question_id: "question-10", value: { neck: ["one_side"] }, confidence: 0.99, evidence: "neck pain on one side" };
+  assert.equal(validatePreAnswers({ auto_answers: [symptomAnswer] }, [symptomBodyQuestion], workerResponse, {}).length, 1, "control: a known group is accepted");
+  assert.deepEqual(
+    validatePreAnswers({ auto_answers: [{ ...symptomAnswer, value: { neck: ["one_side"], tail: ["one_side"] } }] }, [symptomBodyQuestion], workerResponse, {}),
+    []
+  );
 });
 
 test("validatePreAnswers accepts symptom answers with canonical ids and grounded evidence", () => {
@@ -363,6 +392,7 @@ test("preAnswerQuestions returns no hidden answers when Gemini is not configured
   const output = await preAnswerQuestions([question], "Sitting at a desk, programming all day", {});
 
   assert.equal(output.provider, "client-no-preanswer");
+  assert.equal(output.notes, "No Gemini API key configured; no questions were pre-answered.");
   assert.deepEqual(output.auto_answers, []);
 });
 

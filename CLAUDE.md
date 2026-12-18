@@ -20,12 +20,12 @@ No linter is configured. Code quality relies on TypeScript strict mode and tests
 
 ### Key directories
 
-- **`api/`** -- Vercel serverless functions (`gemini.ts` proxies the AI chain with model and Groq failover via `_failover.ts`/`_providers.ts`, `send-report.ts` emails the PDF report via Resend). Request/response types live in `_vercel-types.ts` (no `@vercel/node` package). `api/` is outside `tsconfig.json`; only `send-report.ts`, `gemini.ts`, `_failover.ts` and `_providers.ts` get typechecked, via their unit test imports
+- **`api/`** -- Vercel serverless functions (`gemini.ts` proxies the AI chain with model and Groq failover via `_failover.ts`/`_providers.ts`, `send-report.ts` emails the PDF report via Resend). Request/response types live in `_vercel-types.ts` (no `@vercel/node` package). `_origin.ts` holds the shared origin check. Each proxy's default export is built by a factory (`createGeminiHandler`, `createSendReportHandler`) so `tests/unit/proxy-handlers.test.ts` can pass its own settings and fakes. `api/` is outside `tsconfig.json`; only the files the unit tests import (`send-report.ts`, `gemini.ts`, `_origin.ts`, `_failover.ts`, `_providers.ts`) get typechecked
 - **`src/data/`** -- Question catalog (`catalog.ts`), tag taxonomy (`tags.ts`), 30+ translation files (`translations/`)
 - **`src/logic/`** -- Business logic: `questionnaire/` (routing, AI interpretation, pre-answering), `scoring/` (risk calculation), `ai/` (Gemini client)
 - **`src/report/`** -- PDF generation with `@react-pdf/renderer`. Entry: `reportActions.ts` -> `ReportDocument.tsx`
 - **`src/config/`** -- Tunable constants: AI thresholds (`aiConfig.ts`), scoring bands (`scoringConfig.ts`), UI timing (`uiConfig.ts`)
-- **`src/ui/`** -- React screens and components
+- **`src/ui/`** -- React screens and components. `components/PreviewToggle.tsx` is the prototype Desktop / Mobile preview bar (phone-sized iframe, desktop 768px+ only, mounted in `main.tsx` outside `App`; off with `VITE_PREVIEW_TOGGLE=off`). `components/PrototypeNotice.tsx` is the English-only "Prototype only" dialog that must be confirmed once per browser session (`sessionStorage`). `components/DisclaimerFooter.tsx` is the English-only "not affiliated with WorkSafeBC" footer on every screen, kept out of the translation files on purpose
 - **`tests/`** -- Unit and integration tests using Node built-in `test` module
 
 ### Core data flow
@@ -49,7 +49,7 @@ The proxy is hardened: same-origin fallback when `ALLOWED_ORIGINS` is unset (fai
 
 ### Email report delivery
 
-`src/report/sendReportEmail.ts` renders the same client-side PDF used by "Download PDF", base64-encodes it, and POSTs it to `api/send-report.ts`, which sends it via Resend (`RESEND_API_KEY`, `RESEND_FROM_EMAIL`). Triggered from the Email screen's Continue action only when an address was entered; the send is best-effort and never blocks navigation to the report screen on failure. The proxy reuses the same hardening pattern as `api/gemini.ts` (same-origin fallback, `ALLOWED_ORIGINS`), plus a stricter 5 req/60s per-IP rate limit and a 4,000,000-character base64 attachment cap. While `RESEND_FROM_EMAIL` points at Resend's shared testing domain (`onboarding@resend.dev`), delivery is restricted to the Resend account's own email address until a custom domain is verified.
+`src/report/sendReportEmail.ts` renders the same client-side PDF used by "Download PDF", base64-encodes it, and POSTs it to `api/send-report.ts`, which sends it via Resend (`RESEND_API_KEY`, `RESEND_FROM_EMAIL`). Triggered from the Email screen's Continue action only when an address was entered; the send is best-effort and never blocks navigation to the report screen on failure. The proxy reuses the same hardening pattern as `api/gemini.ts` (same-origin fallback, `ALLOWED_ORIGINS`), plus a stricter 5 req/60s per-IP rate limit, a 4,000,000-character base64 attachment cap, and a PDF-only attachment check (base64 must start with `JVBERi0`, i.e. `%PDF-`). While `RESEND_FROM_EMAIL` points at Resend's shared testing domain (`onboarding@resend.dev`), delivery is restricted to the Resend account's own email address until a custom domain is verified.
 
 ## Key conventions
 
@@ -67,6 +67,7 @@ The proxy is hardened: same-origin fallback when `ALLOWED_ORIGINS` is unset (fai
 Client-side (`.env.local`):
 ```
 VITE_GEMINI_ENABLED=true
+# VITE_PREVIEW_TOGGLE=off   # optional: hide the Desktop / Mobile preview bar
 ```
 
 Server-side (Vercel project settings):

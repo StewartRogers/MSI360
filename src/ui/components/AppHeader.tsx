@@ -3,7 +3,7 @@ import { getAppText } from "../../data/translationText";
 import type { Translation } from "../../types";
 
 /**
- * Main WorkSafeBC header and optional progress indicator.
+ * Main MSISafe header and optional progress indicator.
  *
  * Progress is clamped to a visible minimum so early screens still show movement
  * in the track when a progress step is provided.
@@ -14,7 +14,7 @@ export function AppHeader({ tone, progressStep, totalSteps, progressLabel, compa
 
   return (
     <header className={`app-header ${tone} ${compact ? "compact" : ""}`}>
-      <img className="logo" src="/worksafebc-logo.png" alt="WorkSafeBC" />
+      <img className="logo" src="/msisafe-logo.svg" alt="MSISafe" />
       {progressStep && totalSteps && (
         <div className="progress-wrap">
           <div className="progress-meta">
@@ -45,7 +45,7 @@ export function WrapHeader({ active, translations, isRtl = false }: { active: Wr
 
   return (
     <header className={`wrap-header ${isRtl ? "rtl-result-content" : ""}`}>
-      <img className="logo" src="/worksafebc-logo.png" alt="WorkSafeBC" />
+      <img className="logo" src="/msisafe-logo.svg" alt="MSISafe" />
       <div className="tab-bar">
         {tabs.map((tab) => (
           <span key={tab.id} className={tab.id === active ? "active" : ""}>

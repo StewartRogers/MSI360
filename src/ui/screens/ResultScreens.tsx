@@ -109,7 +109,18 @@ export function EmailScreen({
           <label className="field-label" htmlFor="email-address">
             {getAppText(translations, "email_address_label", "Email address")}
           </label>
-          <input id="email-address" className="single-input" value={value} onChange={(event) => onChange(event.target.value)} inputMode="email" />
+          <input
+            id="email-address"
+            className="single-input"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+          />
         </div>
         <ActionButtons {...actionLabels} onBack={onBack} onContinue={onContinue} isBusy={isSendingReport} />
       </section>

@@ -272,3 +272,82 @@
     transform: translateY(0);
   }
 }
+
+/* Non-affiliation notice at the bottom of every screen (DisclaimerFooter.tsx). */
+.disclaimer-footer {
+  /* Pinned to the bottom of short screens (the intro page does not grow). */
+  margin-top: auto;
+  border-top: 1px solid #e4e0dc;
+  padding: 14px 36px 18px;
+  color: #807a75;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+}
+
+/* Prototype notice dialog (PrototypeNotice.tsx): must be confirmed on arrival. */
+.prototype-notice {
+  width: min(calc(100vw - 32px), 400px);
+  max-height: calc(100dvh - 32px);
+  border: 0;
+  border-radius: 12px;
+  background: #ffffff;
+  padding: 28px 28px 24px;
+  color: #4c4642;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+
+.prototype-notice::backdrop {
+  background: rgba(32, 28, 26, 0.6);
+}
+
+.prototype-notice h2 {
+  margin: 0 0 14px;
+  color: #659db3;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.14;
+}
+
+.prototype-notice p {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.prototype-notice .primary-button {
+  margin-top: 10px;
+  cursor: pointer;
+}
+
+/*
+ * Touch screens (phones, tablets). Desktop mouse layouts are unchanged.
+ * - Text fields use 16px text: iOS Safari zooms the page into any field with
+ *   smaller text when it is focused, and does not zoom back out.
+ * - Answer rows are only 22px tall; padding with an equal negative margin
+ *   grows the tap area into the gap between rows (towards Apple's 44pt
+ *   guideline) without moving anything. Compact lists have a 13px gap, so they
+ *   grow by 6px a side to avoid overlapping their neighbours.
+ */
+@media (pointer: coarse) {
+  .single-input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+
+  .answer-list .answer-row {
+    margin-block: -12px;
+    padding-block: 12px;
+  }
+
+  .answer-list.compact .answer-row {
+    margin-block: -6px;
+    padding-block: 6px;
+  }
+
+  .msi-link {
+    margin-bottom: -12px;
+    padding-block: 12px;
+    margin-top: -1px;
+  }
+}

@@ -22,6 +22,7 @@ declare module "node:assert/strict" {
 
   function ok(value: unknown, message?: AssertionMessage): asserts value;
   function equal(actual: unknown, expected: unknown, message?: AssertionMessage): void;
+  function notEqual(actual: unknown, expected: unknown, message?: AssertionMessage): void;
   function deepEqual(actual: unknown, expected: unknown, message?: AssertionMessage): void;
   function match(value: string, pattern: RegExp, message?: AssertionMessage): void;
   function rejects(promise: Promise<unknown>, validate?: (error: unknown) => boolean, message?: AssertionMessage): Promise<void>;
@@ -29,12 +30,13 @@ declare module "node:assert/strict" {
   const assert: {
     ok: typeof ok;
     equal: typeof equal;
+    notEqual: typeof notEqual;
     deepEqual: typeof deepEqual;
     match: typeof match;
     rejects: typeof rejects;
   };
 
-  export { ok, equal, deepEqual, match, rejects };
+  export { ok, equal, notEqual, deepEqual, match, rejects };
   export default assert;
 }
 

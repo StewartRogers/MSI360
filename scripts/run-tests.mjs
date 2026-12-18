@@ -39,8 +39,9 @@ await build({
   outdir: outDir,
   sourcemap: "inline",
   define: {
-    "import.meta.env.VITE_GEMINI_API_KEY": "undefined",
-    "import.meta.env.VITE_GEMINI_MODEL": "undefined",
+    // Vite's import.meta.env does not exist under Node: define every flag the
+    // bundled source reads, or the lookup throws instead of reading "unset".
+    "import.meta.env.VITE_GEMINI_ENABLED": "undefined",
     "__MSI360_TEST_GEMINI_TIMEOUT_MS__": "8000",
     "__MSI360_TEST_EMAIL_TIMEOUT_MS__": "8000"
   },

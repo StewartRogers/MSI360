@@ -64,7 +64,9 @@ function IntroContent({ report }: { report: ReportData }) {
       </NumberedSection>
 
       <NumberedSection number="2" title="Privacy note">
-        <Text style={styles.paragraph}>Information entered into MSI 360 is not stored, shared, or made available to WorkSafeBC unless the worker chooses to share the report.</Text>
+        <Text style={styles.paragraph}>
+          Your answers are not saved by MSI360. They stay in your browser and are cleared when you close it. To analyze your task, the description you type and your answers to the first four questions are sent through MSISafe's server to an AI service (Google Gemini, or Groq as a backup); MSISafe does not keep them, and the AI service handles them under its own terms. If you choose to email this report, it is sent to the address you enter through the email service Resend. Anonymous visit counts are collected to understand how the app is used. This report is shared with your employer or anyone else only if you choose to share it.
+        </Text>
       </NumberedSection>
 
       <NumberedSection number="3" title="Who should use this report?">

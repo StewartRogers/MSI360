@@ -38,10 +38,17 @@ input:disabled {
   cursor: not-allowed;
 }
 
+/*
+ * Flex column so each screen's page grows to fill whatever the header and the
+ * disclaimer footer leave, with no hard-coded header heights. The preview bar
+ * (PreviewToggle.tsx) sets --preview-bar-height while it is on screen.
+ */
 .app-shell {
+  display: flex;
+  flex-direction: column;
   width: min(100vw, 440px);
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: calc(100vh - var(--preview-bar-height, 0px));
+  min-height: calc(100dvh - var(--preview-bar-height, 0px));
   margin: 0 auto;
   background: #ffffff;
   overflow-x: hidden;
@@ -145,19 +152,8 @@ input:disabled {
 
 .page-with-actions {
   display: flex;
-  min-height: calc(100vh - 124px);
-  min-height: calc(100dvh - 124px);
+  flex: 1 0 auto;
   flex-direction: column;
-}
-
-.app-header.white+.page-with-actions {
-  min-height: calc(100vh - 145px);
-  min-height: calc(100dvh - 145px);
-}
-
-.wrap-header+.page-with-actions {
-  min-height: calc(100vh - 128px);
-  min-height: calc(100dvh - 128px);
 }
 
 .content-block {

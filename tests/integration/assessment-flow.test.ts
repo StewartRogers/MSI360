@@ -69,7 +69,7 @@ test("completed high-risk sample answers produce a score summary", () => {
 
 test("auto-answered questions can be hidden from assessment navigation while still being scored", () => {
   const onboardingQuestionIds = new Set(["question-1", "question-2", "question-3", "question-4"]);
-  const autoAnsweredQuestionIds = new Set(["question-17"]);
+  const autoAnsweredQuestionIds = ["question-17"];
   const answers: Answers = {
     "question-3": { type: "text", value: "I lift boxes that are more than 18 lb." },
     "question-17": { type: "multi_choice", value: "more_than_18_lb" }
@@ -86,12 +86,15 @@ test("auto-answered questions can be hidden from assessment navigation while sti
   };
 
   const tags = recomputeTags(answers, aiOutputs);
-  const assessmentQuestionIds = getVisibleQuestions(tags)
-    .filter((question) => !onboardingQuestionIds.has(question.question_id) && !autoAnsweredQuestionIds.has(question.question_id))
-    .map((question) => question.question_id);
+  const visibleQuestionIds = getVisibleQuestions(tags).map((question) => question.question_id);
+  const assessmentQuestionIds = getAssessmentQuestions(getVisibleQuestions(tags), onboardingQuestionIds, autoAnsweredQuestionIds).map(
+    (question) => question.question_id
+  );
   const result = scoreAssessment(answers);
 
+  assert.ok(visibleQuestionIds.includes("question-17"), "control: routing makes question 17 visible");
   assert.ok(!assessmentQuestionIds.includes("question-17"));
+  assert.ok(!assessmentQuestionIds.includes("question-3"));
   assert.equal(result.factors.force.score, 4);
 });
 

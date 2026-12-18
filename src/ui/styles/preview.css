@@ -1,0 +1,120 @@
+/*
+ * Prototype Desktop / Mobile preview bar (src/ui/components/PreviewToggle.tsx).
+ *
+ * Team tooling, not part of the assessment UI: hidden below 768px so real
+ * phones never see it. Sits above the AI fallback toast (z-index 30).
+ */
+.preview-bar {
+  position: sticky;
+  top: 0;
+  z-index: 70;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border-bottom: 1px solid #d8d3cf;
+  background: #ededed;
+  padding: 0 16px;
+  color: #4c4642;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+@media (min-width: 768px) {
+  .preview-bar {
+    display: flex;
+  }
+}
+
+.preview-bar-label {
+  color: #807a75;
+  font-weight: 700;
+}
+
+.preview-segmented {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid #cbc6c2;
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.preview-segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  border: 0;
+  background: transparent;
+  padding: 0 12px;
+  color: #2f2b28;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.preview-segment + .preview-segment {
+  border-left: 1px solid #cbc6c2;
+}
+
+.preview-segment:hover {
+  background: #fdf0de;
+  color: #c46f00;
+}
+
+.preview-segment[aria-pressed="true"] {
+  background: #f18a00;
+  color: #ffffff;
+}
+
+.preview-segment:focus-visible,
+.preview-device-picker select:focus-visible {
+  outline: 2px solid #2f2b28;
+  outline-offset: -2px;
+}
+
+.preview-device-picker select {
+  height: 28px;
+  border: 1px solid #cbc6c2;
+  border-radius: 6px;
+  background: #ffffff;
+  padding: 0 8px;
+  color: #2f2b28;
+  font-size: 14px;
+}
+
+.preview-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Covers the desktop app (still mounted, so its state survives) with the phone. */
+.preview-stage {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  background: #dcd8d4;
+  padding-top: 16px;
+}
+
+.preview-phone {
+  border-radius: 44px;
+  background: #111111;
+  box-shadow: 0 24px 48px rgb(0 0 0 / 28%);
+  transform-origin: top left;
+}
+
+.preview-phone iframe {
+  display: block;
+  border: 0;
+  border-radius: 34px;
+  background: #ffffff;
+}

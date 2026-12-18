@@ -78,6 +78,7 @@ The assessment uses a **single-page progressive flow**:
 
 ```env
 VITE_GEMINI_ENABLED=true
+# VITE_PREVIEW_TOGGLE=off   # hides the Desktop / Mobile preview bar (on by default)
 
 # Planned for later (not currently integrated)
 VITE_AZURE_TRANSLATOR_KEY=your_azure_translator_key_here
@@ -94,7 +95,7 @@ VITE_AZURE_TRANSLATOR_ENDPOINT=https://api.cognitive.microsofttranslator.com
 | `GEMINI_MODEL`, `GEMINI_FALLBACK_MODELS`, `GEMINI_LAST_RESORT_MODELS`, `GROQ_MODEL` | No | Override the failover chain (defaults in `api/_providers.ts`: `gemini-3.5-flash-lite`, then `gemini-3.1-flash-lite`, then Groq `qwen/qwen3.8-27b`, then `gemini-3.6-flash` as a last resort) |
 | `ALLOWED_ORIGINS` | No | Comma-separated allowed origins for both proxies (e.g. `https://msi-360.vercel.app`). If unset, the proxies fall back to same-origin-only requests instead of accepting any origin. |
 | `RESEND_API_KEY` | Yes (for email) | Resend API key (never exposed to browser) |
-| `RESEND_FROM_EMAIL` | Yes (for email) | Sender address, e.g. `"Prototype <onboarding@resend.dev>"` for Resend's shared testing domain, or a `"Name <you@yourdomain.com>"` address on a verified domain in production. While using the shared testing domain, Resend only delivers to the email address on the Resend account itself. |
+| `RESEND_FROM_EMAIL` | Yes (for email) | Sender address, e.g. `"Prototype <onboarding@resend.dev>"` for Resend's shared testing domain, or a `"Name <sam@example.com>"` address on a verified domain in production. While using the shared testing domain, Resend only delivers to the email address on the Resend account itself. |
 
 ⚠️ **Important:** The Gemini and Resend API keys are kept server-side in Vercel serverless proxies. `VITE_GEMINI_ENABLED` is a boolean flag only — do not put either real API key in any `VITE_` variable. **Never commit `.env.local`**.
 
@@ -112,6 +113,7 @@ index.html                             # HTML entry point
 
 api/
   _failover.ts                         # Provider-agnostic model failover loop (ported from Diamond Draft)
+  _origin.ts                           # Shared ALLOWED_ORIGINS / same-origin check for both proxies
   _providers.ts                        # Gemini/Groq model chain built from env vars
   _vercel-types.ts                     # Local VercelRequest/VercelResponse types (no @vercel/node dependency)
   gemini.ts                            # Vercel serverless AI proxy (Gemini with model and Groq failover)
@@ -125,7 +127,10 @@ docs/
 public/
   icons/                              # SVG and image icons
   images/
-  worksafebc-logo.png
+  msisafe-logo.svg                    # MSISafe header logo
+  favicon.ico                         # Browser tab icon (16/32/48 px)
+  favicon.svg                         # Scalable browser tab icon
+  apple-touch-icon-180.png            # iPhone/iPad home-screen icon
 
 scripts/
   run-tests.mjs                       # Test runner with esbuild
@@ -199,10 +204,16 @@ src/
       base.css                      # Base element styles
       components.css                # Component styles
       screens.css                   # Screen layout styles
+      preview.css                   # Desktop / Mobile preview bar styles
     components/
       ActionButtons.tsx             # Next/Back/Continue buttons
       AnswerControls.tsx            # Answer input controls
       AppHeader.tsx                 # App header with progress
+      DisclaimerFooter.tsx          # "Not affiliated with WorkSafeBC" notice on every screen
+      PrototypeNotice.tsx           # "Prototype only" dialog people must confirm on arrival
+      prototypeNoticeState.ts       # Its wording and once-per-session acceptance helpers
+      PreviewToggle.tsx             # Prototype Desktop / Mobile preview bar
+      previewToggleState.ts         # Preview devices, saved choice, phone scaling
     screens/
       AssessmentScreen.tsx          # Main assessment question screen
       OnboardingScreens.tsx         # Intro, language, role, task description
@@ -218,7 +229,11 @@ tests/
     ai.test.ts                      # AI response parsing
     ai-failover.test.ts             # Proxy failover loop, model chain, budget clamping
     answer-selection.test.ts        # Answer commit logic
+    disclaimer.test.ts              # Non-affiliation notice wording
+    prototype-notice.test.ts        # Prototype dialog wording and session acceptance
     loading-state.test.ts           # Loading state handling
+    preview-toggle.test.ts          # Preview bar saved choice, phone scaling, same-origin frame path
+    proxy-handlers.test.ts          # Both API proxies: origin, method, rate limit, validation, responses
     report-data.test.ts             # Report data generation
     report-document.test.ts         # PDF structure
     routing.test.ts                 # Tag-based routing
@@ -227,6 +242,27 @@ tests/
     send-report.test.ts             # Email validation, size cap, escaping, rate limiting
     translations.test.ts            # Every language defines every English key
 ```
+
+## Disclaimer
+
+Every screen ends with a small footer: "MSISafe and MSI360 are not affiliated with, endorsed by, or sponsored by WorkSafeBC." It is one fixed English sentence (`src/ui/components/DisclaimerFooter.tsx`), deliberately kept out of the translation files so the legal wording is identical in every language.
+
+On arrival, a **Prototype only** dialog (`src/ui/components/PrototypeNotice.tsx`, wording in `prototypeNoticeState.ts`) says the app is an unvalidated prototype that is not professional advice, and that business decisions or changes to work, equipment, or workplaces need a qualified professional first. It must be confirmed with **I understand**: there is no close button, Escape is ignored, and the page behind it is inert (native `<dialog>` with `showModal()`). Acceptance is kept in `sessionStorage` (`msi360.prototypeNoticeAccepted`), so a reload in the same tab does not ask again but a new visit does. Like the footer it is English-only, since it appears before a language is chosen.
+
+### Touch screens
+
+Rules under `@media (pointer: coarse)` in `src/ui/styles/components.css` apply only on phones and tablets: text fields use 16px text (iOS Safari zooms into any field with smaller text and stays zoomed), and answer rows and the intro "What is an MSI?" link get larger tap areas through padding offset by negative margins, so the layout does not move. The email field uses `type="email"` with autocapitalize and autocorrect off. Checked at iPhone 16 (393x852), iPhone 17 / 16 Pro / 17 Pro (402x874), and Pro Max (440x956) sizes: no horizontal scrolling or clipped content on any screen.
+
+## Desktop / Mobile Preview
+
+On screens 768px and wider, a **Prototype preview** bar at the top switches between **Desktop** (the normal page) and **Mobile**, which loads the app into a phone-sized iframe (390, 360 or 430 px wide, scaled to fit the window) so the `max-width: 439px` breakpoint behaves as on a real device. The choice and phone size are remembered in `localStorage` (`msi360.preview`).
+
+- The desktop app stays mounted under the phone, so its progress survives a trip to Mobile. The phone is a separate copy of the app that starts at the intro screen; switching back to Desktop asks before discarding answers entered there.
+- The bar is hidden on phones and inside its own frame, is English-only team tooling, and Vercel Analytics only runs in the top-level page so previews don't double-count visits.
+- If the window narrows below 768px while Mobile is on, the preview switches back to Desktop (the bar disappears at that width, so the phone could not be dismissed otherwise).
+- While shown, the bar sets the `--preview-bar-height` CSS variable, which `.app-shell` subtracts from its full-window height so pages still fit without scrolling. `.app-shell` is a flex column: each screen's `.page-with-actions` grows to fill what the header and disclaimer footer leave.
+- The phone frame only loads same-origin paths (`toFramePath`), so a link like `https://app//evil.example/` cannot pull another site into it.
+- Turn it off for a deployment with `VITE_PREVIEW_TOGGLE=off` (read at build time).
 
 ## Question Data & Localization
 
@@ -354,7 +390,8 @@ Returns:
 
 ### Proxy Hardening (`api/gemini.ts`)
 
-- **Origin check**: requests must match `ALLOWED_ORIGINS` if set, otherwise same-origin only (fail closed, not open)
+- **Origin check**: requests must match `ALLOWED_ORIGINS` if set, otherwise same-origin only (fail closed, not open). The rule lives in `api/_origin.ts` and is shared with `api/send-report.ts`
+- **Testable handlers**: each proxy is built by a factory (`createGeminiHandler`, `createSendReportHandler`) that takes its settings; the default export reads them from the environment at load, and `tests/unit/proxy-handlers.test.ts` passes its own settings plus a fake `fetch` / email sender
 - **Rate limiting**: in-memory sliding window, 20 requests/60s per client IP; returns `429` with `Retry-After`. Best-effort only — state resets on cold start and isn't shared across instances/regions
 - **Prompt size cap**: rejects prompts over 20000 characters with `413` (pre-answer prompts, which embed every eligible follow-up question's label/option text as JSON, routinely run 10-15k characters for a normal task description)
 - **No `@vercel/node` dependency**: request/response types come from `api/_vercel-types.ts` (the leading underscore keeps Vercel from deploying it as a function); Vercel provides the runtime
@@ -378,6 +415,7 @@ The worker can optionally enter an email address on the Email screen; on Continu
 - **Rate limiting**: in-memory sliding window, 5 requests/60s per client IP (stricter than the Gemini proxy since sending mail is costlier and more abusable); returns `429` with `Retry-After`
 - **Recipient validation**: rejects malformed email addresses with `400`
 - **Attachment size cap**: rejects base64 PDF payloads over 4,000,000 characters (~2.9MB raw) with `413`, leaving headroom under Vercel's ~4.5MB request body limit
+- **PDF-only attachment**: rejects (`400`) an attachment that is not valid base64 starting with `%PDF-` (`JVBERi0`), so the proxy can't be used to mail arbitrary files under the report's file name. The subject still comes from the browser
 - **HTML escaping**: task summary, score, and date fields interpolated into the email body are HTML-escaped before use
 - **Testing-domain limitation**: while `RESEND_FROM_EMAIL` uses Resend's shared testing domain (`onboarding@resend.dev`), Resend only delivers to the email address on the Resend account itself — verify a custom domain in Resend before sending to arbitrary recipients in production
 
@@ -468,7 +506,7 @@ Guidance references `src/report/reportGuidance.ts` and includes:
 - Icons are centralized in `src/report/reportAssets.ts`
 - Icon files: `public/icons/`
 - Hierarchy-of-controls diagram: `public/images/hierarchy-of-controls.png`
-- Logo: `public/worksafebc-logo.png`
+- Logo: `public/msisafe-logo.svg`; favicons: `public/favicon.ico`, `public/favicon.svg`, `public/apple-touch-icon-180.png` (linked from `index.html`)
 
 ### Response Record Appendix
 

@@ -16,6 +16,8 @@ import { AssessmentQuestionScreen } from "./ui/screens/AssessmentScreen";
 import { ChoiceScreen, DescriptionScreen, IntroScreen, LanguageScreen, TextScreen } from "./ui/screens/OnboardingScreens";
 import { CompleteScreen, EmailScreen, ReportReadyScreen, ScoreScreen, SubmitScreen } from "./ui/screens/ResultScreens";
 import type { AiOutputs, AiReportAnalysis, Answers, AnswerValue, Question, QuestionType, ScoreResult, Translation } from "./types";
+import { DisclaimerFooter } from "./ui/components/DisclaimerFooter";
+import { PrototypeNotice } from "./ui/components/PrototypeNotice";
 
 export { getActionButtonState } from "./ui/components/ActionButtons";
 
@@ -492,6 +494,8 @@ export default function App() {
 
       {step === "complete" && <CompleteScreen translations={t} isRtl={isRtl} onStartNew={startNewAssessment} />}
 
+      <DisclaimerFooter />
+      <PrototypeNotice />
       <AiFallbackToast toast={activeToast} translations={t} onDismiss={() => setActiveToast(null)} />
     </main>
   );
