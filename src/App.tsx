@@ -89,6 +89,14 @@ export default function App() {
   }, [activeTags]);
   const assessmentQuestions = getAssessmentQuestions(visibleQuestions, onboardingQuestionIds, autoAnsweredQuestionIds);
   const safeAssessmentIndex = Math.min(assessmentIndex, Math.max(assessmentQuestions.length - 1, 0));
+
+  // Every new screen or question starts at the top of the page. Without this the
+  // browser keeps the previous screen's scroll position, which on phones can
+  // land a long question part-way down.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [step, safeAssessmentIndex]);
+
   const currentAssessmentQuestion = assessmentQuestions[safeAssessmentIndex];
   const displayedAssessmentAnswer = currentAssessmentQuestion ? getDisplayedAssessmentAnswer(currentAssessmentQuestion.question_id, answers, draftAssessmentAnswers) : undefined;
   const totalQuestionSteps = Math.max(5 + assessmentQuestions.length, 5);

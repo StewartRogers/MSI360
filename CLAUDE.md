@@ -25,7 +25,7 @@ No linter is configured. Code quality relies on TypeScript strict mode and tests
 - **`src/logic/`** -- Business logic: `questionnaire/` (routing, AI interpretation, pre-answering), `scoring/` (risk calculation), `ai/` (Gemini client)
 - **`src/report/`** -- PDF generation with `@react-pdf/renderer`. Entry: `reportActions.ts` -> `ReportDocument.tsx`
 - **`src/config/`** -- Tunable constants: AI thresholds (`aiConfig.ts`), scoring bands (`scoringConfig.ts`), UI timing (`uiConfig.ts`)
-- **`src/ui/`** -- React screens and components. `components/PreviewToggle.tsx` is the prototype Desktop / Mobile preview bar (phone-sized iframe, desktop 768px+ only, mounted in `main.tsx` outside `App`; off with `VITE_PREVIEW_TOGGLE=off`). `components/PrototypeNotice.tsx` is the English-only "Prototype only" dialog that must be confirmed once per browser session (`sessionStorage`). `components/DisclaimerFooter.tsx` is the English-only "not affiliated with WorkSafeBC" footer on every screen, kept out of the translation files on purpose
+- **`src/ui/`** -- React screens and components. `components/PreviewToggle.tsx` is the prototype Desktop / Mobile preview bar (phone-sized iframe, desktop 768px+ only, mounted in `main.tsx` outside `App`; off with `VITE_PREVIEW_TOGGLE=off`). `components/PrototypeNotice.tsx` is the English-only "Prototype only" dialog that must be confirmed on every page load (nothing is stored). `components/DisclaimerFooter.tsx` is the English-only "not affiliated with WorkSafeBC" footer on every screen, kept out of the translation files on purpose
 - **`tests/`** -- Unit and integration tests using Node built-in `test` module
 
 ### Core data flow

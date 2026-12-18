@@ -1,28 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  hasAcceptedPrototypeNotice,
-  prototypeNoticeConfirmLabel,
-  prototypeNoticeParagraphs,
-  prototypeNoticeTitle,
-  rememberPrototypeNoticeAccepted
-} from "./prototypeNoticeState";
-
-function sessionStore(): Storage | undefined {
-  try {
-    return window.sessionStorage;
-  } catch {
-    return undefined;
-  }
-}
+import { prototypeNoticeConfirmLabel, prototypeNoticeParagraphs, prototypeNoticeTitle } from "./prototypeNoticeState";
 
 /**
- * Modal prototype disclaimer shown when someone lands on the app. It must be
- * confirmed: there is no close button, and Escape is ignored. Uses the native
- * <dialog> with showModal(), which makes the page behind it inert and keeps
- * keyboard focus inside the dialog.
+ * Modal prototype disclaimer shown every time the app loads: a refresh, a new
+ * tab, a new visit, and each load of the phone preview. Nothing is remembered.
+ * It must be confirmed: there is no close button, and Escape is ignored. Uses
+ * the native <dialog> with showModal(), which makes the page behind it inert
+ * and keeps keyboard focus inside the dialog.
  */
 export function PrototypeNotice() {
-  const [open, setOpen] = useState(() => !hasAcceptedPrototypeNotice(sessionStore()));
+  const [open, setOpen] = useState(true);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const confirmedRef = useRef(false);
 
@@ -35,7 +22,6 @@ export function PrototypeNotice() {
 
   function confirm() {
     confirmedRef.current = true;
-    rememberPrototypeNoticeAccepted(sessionStore());
     dialogRef.current?.close();
     setOpen(false);
   }

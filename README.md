@@ -211,7 +211,7 @@ src/
       AppHeader.tsx                 # App header with progress
       DisclaimerFooter.tsx          # "Not affiliated with WorkSafeBC" notice on every screen
       PrototypeNotice.tsx           # "Prototype only" dialog people must confirm on arrival
-      prototypeNoticeState.ts       # Its wording and once-per-session acceptance helpers
+      prototypeNoticeState.ts       # Its wording
       PreviewToggle.tsx             # Prototype Desktop / Mobile preview bar
       previewToggleState.ts         # Preview devices, saved choice, phone scaling
     screens/
@@ -230,7 +230,7 @@ tests/
     ai-failover.test.ts             # Proxy failover loop, model chain, budget clamping
     answer-selection.test.ts        # Answer commit logic
     disclaimer.test.ts              # Non-affiliation notice wording
-    prototype-notice.test.ts        # Prototype dialog wording and session acceptance
+    prototype-notice.test.ts        # Prototype dialog wording
     loading-state.test.ts           # Loading state handling
     preview-toggle.test.ts          # Preview bar saved choice, phone scaling, same-origin frame path
     proxy-handlers.test.ts          # Both API proxies: origin, method, rate limit, validation, responses
@@ -247,7 +247,11 @@ tests/
 
 Every screen ends with a small footer: "MSISafe and MSI360 are not affiliated with, endorsed by, or sponsored by WorkSafeBC." It is one fixed English sentence (`src/ui/components/DisclaimerFooter.tsx`), deliberately kept out of the translation files so the legal wording is identical in every language.
 
-On arrival, a **Prototype only** dialog (`src/ui/components/PrototypeNotice.tsx`, wording in `prototypeNoticeState.ts`) says the app is an unvalidated prototype that is not professional advice, and that business decisions or changes to work, equipment, or workplaces need a qualified professional first. It must be confirmed with **I understand**: there is no close button, Escape is ignored, and the page behind it is inert (native `<dialog>` with `showModal()`). Acceptance is kept in `sessionStorage` (`msi360.prototypeNoticeAccepted`), so a reload in the same tab does not ask again but a new visit does. Like the footer it is English-only, since it appears before a language is chosen.
+On arrival, a **Prototype only** dialog (`src/ui/components/PrototypeNotice.tsx`, wording in `prototypeNoticeState.ts`) says the app is an unvalidated prototype that is not professional advice, and that business decisions or changes to work, equipment, or workplaces need a qualified professional first. It must be confirmed with **I understand**: there is no close button, Escape is ignored, and the page behind it is inert (native `<dialog>` with `showModal()`). It shows on every page load (a refresh, a new tab, a new visit, and each load of the phone preview); nothing is remembered. Like the footer it is English-only, since it appears before a language is chosen.
+
+### Layout
+
+The app is one centered column. Phones and windows narrower than 768px get a phone-width column (up to 440px); from 768px it reads as a desktop app, one third of the window and never narrower than 600px (the `--app-width` variable in `src/ui/styles/base.css`; 600px at 1440px wide, 640px at 1920px). Text blocks with phone-sized fixed widths fill the wider column, and action buttons sit side by side (Back on the left, Continue on the right; the report screen's Download PDF, Email Report and Done share one row) instead of stacking as they do on phones (`src/ui/styles/screens.css`). Continue stays first in the DOM, so it is still first in keyboard order. Every new screen or question scrolls back to the top of the page (`App.tsx`).
 
 ### Touch screens
 

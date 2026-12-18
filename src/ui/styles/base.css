@@ -39,6 +39,21 @@ input:disabled {
 }
 
 /*
+ * Width of the app column. Phones and narrow windows get a phone-width column;
+ * from 768px the app reads as a desktop app: one third of the window, never
+ * narrower than 600px, centered on the grey page.
+ */
+:root {
+  --app-width: min(100vw, 440px);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --app-width: max(600px, 33.333vw);
+  }
+}
+
+/*
  * Flex column so each screen's page grows to fill whatever the header and the
  * disclaimer footer leave, with no hard-coded header heights. The preview bar
  * (PreviewToggle.tsx) sets --preview-bar-height while it is on screen.
@@ -46,7 +61,7 @@ input:disabled {
 .app-shell {
   display: flex;
   flex-direction: column;
-  width: min(100vw, 440px);
+  width: var(--app-width);
   min-height: calc(100vh - var(--preview-bar-height, 0px));
   min-height: calc(100dvh - var(--preview-bar-height, 0px));
   margin: 0 auto;
